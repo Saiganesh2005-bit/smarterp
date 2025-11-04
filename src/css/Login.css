@@ -104,13 +104,4 @@ input:focus{
         top: 10px;
         right: 10px;
  }
-.login .overlay .signup label{
-        font-weight: bold;
-        margin: 10px;
-    }
-     .login .overlay .signup input{
-        height: 30px;
-        border: 1px solid#ccc;
-        border-radius: 2px;
-        font-size: 10px;
-     }
+

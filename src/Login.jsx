@@ -1,5 +1,6 @@
 import React, { Component } from 'react';
 import './css/Login.css';
+import { BASEURL, callApi, setSession} from './lib';
 class Login extends Component {
     constructor(){
         super();
@@ -10,12 +11,23 @@ class Login extends Component {
             phone: "",
             password: "",
             confirmPassword: ""
-        }, errData: ""};
+        }, errData: "", loginData:{
+            email: "",
+            password:""
+        }};
+        this.signupResponse = this.signupResponse.bind(this);
+        this.loginResponse = this.loginResponse.bind(this);
     }
 
     handleSignUpInput(e){
         this.setState({signupData:{
             ...this.state.signupData, [e.target.name]:e.target.value
+        }});
+    }
+
+    handleLoginInput(e){
+         this.setState({loginData:{
+            ...this.state.loginData, [e.target.name]:e.target.value
         }});
     }
 
@@ -33,27 +45,88 @@ class Login extends Component {
         return Object.keys(err).length === 0;
     }
 
+    
+
     registerUser(){
         if(!this.validateSignup())
             return;
 
-        alert("Registered Successfully...");
+        const {signupData} = this.state;
+        let data = JSON.stringify({
+            firstName: signupData.firstName,
+            lastName: signupData.lastName,
+            email: signupData.email,
+            phone: signupData.phone,
+            password: signupData.password
+        });
+        callApi("POST", BASEURL + 'signup', data, this.signupResponse);
+    }
+    signupResponse(res){
+        let rdata = JSON.parse(res);
+        alert(rdata);
+
+        this.setState({signupData:{
+            firstName: "",
+            lastName: "",
+            email: "",
+            phone: "",
+            password: "",
+            confirmPassword: ""
+        },signup:null});
     }
 
+    login()
+    {
+        if(!this.validateLogin())
+            return;
+
+        const {loginData} = this.state
+        let data = JSON.stringify({
+            email: loginData.email,
+            password: loginData.password
+        });
+        callApi("POST", BASEURL + 'login', data, this.loginResponse);
+    }
+
+    validateLogin(){
+        const {loginData} = this.state;
+        const err = {};
+        if(!loginData.email.trim()) err.email = "Email ID is required";
+        if(!loginData.password.trim()) err.password = "Password is required";
+
+        this.setState({errData: err});
+        return Object.keys(err).length === 0;
+    }
+    
+    loginResponse(res){
+        let rdata = JSON.parse(res).split("::");
+            if(rdata[0] === "300"){
+            const {loginData} = this.state
+            setSession("sid", loginData.email, 1);
+            window.location.replace("/dashboard");
+        }
+        else
+            alert(rdata[1]);
+
+        this.setState({loginData: {
+            email: "",
+            password: ""
+        }});
+    }
     render() {
-        const{signup, signupData, errData} = this.state;
+        const{signup, signupData, errData, loginData} = this.state;
         return (
             <div className='login'>
                 <div className='leftpanel'>
-                    <h1>Welcome to S201 ERP Project</h1>
-                    <h1>Check all the ERp options here</h1>
+                    <h1>Welcome Back!</h1>
+                    <p>Access and manage your task efficiently</p>
                 </div>
                 <div className='rightpanel'>
                     <div className='card'>
                         <h2>Login</h2>
-                        <input type='text' placeholder='Email' />
-                        <input type='password' placeholder='Password' />
-                        <button>Login</button>
+                        <input type='text' placeholder='Email' name='email' value={loginData.email} onChange={(e)=>this.handleLoginInput(e)} style={(!errData.email ? {} : {"border" : "1px solid red"})}/>
+                        <input type='password' placeholder='Password' name='password' value={loginData.password} onChange={(e)=>this.handleLoginInput(e)} style={(!errData.password ? {} : {"border" : "1px solid red"})}/>
+                        <button onClick={()=>this.login()}>Login</button>
                         <p>Don't have an account? <span onClick={()=>this.setState({signup:true})}>Sign Up</span></p>
                     </div>
                 </div>
@@ -74,7 +147,7 @@ class Login extends Component {
                             <label>Password *</label>
                             <input type='password' placeholder='Password' name='password' value={signupData.password} onChange={(e)=>this.handleSignUpInput(e)} style={(!errData.password ? {} : {"border" : "1px solid red"})} />
                             <label>Confirm Password *</label>
-                            <input type='password' placeholder='Confirm Password' name='confirmPassword' value={signupData.confirmPassword}onChange={(e)=>this.handleSignUpInput(e)} style={(!errData.confirmPassword ? {} : {"border" : "1px solid red"})} />
+                            <input type='password' placeholder='Confirm Password' name='confirmPassword' value={signupData.confirmPassword} onChange={(e)=>this.handleSignUpInput(e)} style={(!errData.confirmPassword ? {} : {"border" : "1px solid red"})} />
                             <button className='regButton' onClick={()=>this.registerUser()}>Register</button>
                         </div>
                     </div>
